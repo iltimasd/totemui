@@ -1,0 +1,20 @@
+{
+  "name": "totemui",
+  "private": true,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/iltimasd/totemui.git"
+  },
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @totemui/svelte",
+    "check": "npm run check --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present",
+    "build:demo": "npm run build:demo -w @totemui/svelte",
+    "test": "npm test --workspaces --if-present"
+  }
+}
