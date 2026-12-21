@@ -121,6 +121,78 @@ async function checkWheels(page, article) {
   assert.equal(await wheel.locator(selected).textContent(), 'SYNTH')
 }
 
+async function checkConsoles(page) {
+  const consoles = page.getByRole('region', { name: 'CONSOLES' })
+  assert.deepEqual(await consoles.locator('.console h2').allTextContents(),
+    ['01 RF SPECTRUM / SIGNAL INTERCEPT', '02 SECTOR TRAFFIC / TELEMETRY', '03 MODULAR SYNTH / SEQUENCER'])
+  assert.ok(await page.evaluate(() => {
+    const readme = document.querySelector('main article').getBoundingClientRect()
+    return document.querySelector('.consoles').getBoundingClientRect().top >= readme.bottom
+  }), 'consoles sit below the call to action')
+  for (const [name, id] of [['SEQUENCER', 'console-sequencer'], ['RF INTERCEPT', 'console-intercept'], ['SECTOR TRAFFIC', 'console-traffic']]) {
+    await consoles.getByRole('button', { name: 'Jump to ' + name }).click()
+    await page.waitForFunction(id => {
+      const top = document.getElementById(id).getBoundingClientRect().top
+      const bottom = innerHeight + scrollY >= document.documentElement.scrollHeight - 1
+      return top >= -1 && (top < 40 || bottom && top < innerHeight / 2)
+    }, id)
+  }
+
+  const intercept = page.locator('#console-intercept')
+  const tag = title => intercept.locator('[data-totem=DataTag]').filter({ hasText: title }).locator('[data-part=value]')
+  const rssi = await tag('RSSI').textContent()
+  await intercept.getByRole('slider', { name: 'GAIN' }).press('Home')
+  assert.notEqual(await tag('RSSI').textContent(), rssi, 'gain moves RSSI')
+  const field = intercept.getByRole('textbox', { name: 'FREQ / FILTER' })
+  await field.fill('435.05')
+  await field.press('Enter')
+  assert.match(await intercept.locator('[data-totem=FrequencyTag]').first().textContent(), /435\.050/)
+  await field.fill('SSB')
+  await field.press('Enter')
+  assert.equal(await intercept.getByRole('radio', { name: 'SSB' }).getAttribute('aria-checked'), 'true')
+  await intercept.getByRole('switch', { name: 'LOCK' }).click()
+  assert.equal(await intercept.getByRole('slider', { name: 'COARSE' }).getAttribute('aria-disabled'), 'true')
+  await intercept.getByRole('button', { name: 'CAPTURE' }).click()
+  assert.match(await intercept.locator('[data-totem=Live]').textContent(), /HOLD/)
+  await intercept.focus()
+  await page.keyboard.press('q')
+  assert.match(await intercept.locator('[data-totem=Live]').textContent(), /LIVE/)
+
+  const traffic = page.locator('#console-traffic')
+  await traffic.getByRole('button', { name: 'Select KR07' }).click()
+  assert.match(await traffic.locator('[data-totem=Panel]').filter({ hasText: 'TELEMETRY' }).first().textContent(), /KR07/)
+  await traffic.getByRole('button', { name: 'ISSUE' }).click()
+  assert.match(await traffic.locator('[data-totem=ChatOutput]').textContent(), /KR07 CLB FL320/)
+  const x = traffic.getByRole('slider', { name: 'Sector cursor E' })
+  await x.press('End')
+  assert.equal(await x.inputValue(), '64')
+  const lock = traffic.locator('[data-totem=Label]').filter({ hasText: 'VECTOR LOCK' })
+  assert.equal(await lock.count(), 0)
+  await traffic.getByRole('button', { name: 'VECTOR' }).click()
+  assert.equal(await lock.count(), 1)
+  await traffic.focus()
+  await page.keyboard.press('a')
+  assert.match(await traffic.locator('[data-totem=Panel]').filter({ hasText: 'TELEMETRY' }).first().textContent(), /VL22/)
+
+  const sequencer = page.locator('#console-sequencer')
+  const cell = sequencer.getByRole('button', { name: 'BASS step 2', exact: true })
+  assert.equal(await cell.getAttribute('aria-pressed'), 'false')
+  await cell.click()
+  assert.equal(await cell.getAttribute('aria-pressed'), 'true')
+  await sequencer.getByRole('switch', { name: 'BYPASS' }).click()
+  assert.match(await sequencer.locator('[data-totem=Chip]').filter({ hasText: 'VCF' }).textContent(), /BYP/)
+  await sequencer.getByRole('switch', { name: 'REC' }).click()
+  const kick = sequencer.getByRole('button', { name: 'KICK step 1', exact: true })
+  assert.equal(await kick.getAttribute('aria-pressed'), 'true')
+  await sequencer.focus()
+  await page.keyboard.press('z')
+  assert.equal(await kick.getAttribute('aria-pressed'), 'false', 'pad writes the current step while recording')
+  await sequencer.getByRole('button', { name: 'Pause' }).click()
+  assert.equal(await sequencer.getByRole('group', { name: 'Pattern transport' }).getAttribute('data-playback'), 'paused')
+  await sequencer.getByRole('button', { name: 'Forward' }).click()
+  assert.match(await sequencer.locator('[data-totem=Header]').textContent(), /STEP 05/)
+}
+
 export async function checkLanding(browser, root) {
   const page = await browser.newPage({ reducedMotion: 'reduce' })
   const errors = []
@@ -176,6 +248,7 @@ export async function checkLanding(browser, root) {
 
     await checkWheels(page, article)
     await checkSpirals(page)
+    await checkConsoles(page)
     const faders = article.locator('figure').filter({has:page.locator('[data-totem=Fader]')})
     const linked = faders.nth(1).getByRole('slider')
     await linked.first().press('End')
@@ -201,6 +274,6 @@ export async function checkLanding(browser, root) {
     assert.equal(await catalogRepo.getAttribute('href'), repo)
     assert.ok(await catalogRepo.isVisible())
     assert.deepEqual(errors, [])
-    console.log('Landing: 44 families above the fold, responsive layout, live fader, wheels, README examples and routes passed')
+    console.log('Landing: 44 families above the fold, responsive layout, live fader, wheels, README examples, three consoles and routes passed')
   } finally { await page.close() }
 }

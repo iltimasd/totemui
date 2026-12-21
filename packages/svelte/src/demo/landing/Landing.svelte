@@ -13,6 +13,7 @@
   import { clock, createSweep } from '../motion.svelte.js'
   import Fps from '../Fps.svelte'
   import Readme from './Readme.svelte'
+  import Consoles from './consoles/Consoles.svelte'
   import SpiralPad from './SpiralPad.svelte'
 
   const shared = new SharedCatalog()
@@ -280,6 +281,8 @@
   </div>
   <Readme />
 </main>
+
+<Consoles />
 
 <style>
   :global(body) { margin:0; background:var(--tt-ink); }

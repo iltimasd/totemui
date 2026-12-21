@@ -2,8 +2,9 @@
   import { IdeaWheel, WheelSlot, type IdeaWheelOM, type WheelItem } from '@totemui/svelte'
   import { directions } from './data.js'
 
-  let { items = directions, slot = $bindable(3), showSlots = true, om = { caption: false } }: {
+  let { items = directions, slot = $bindable(3), showSlots = true, om = { caption: false }, label = 'Idea direction' }: {
     items?: readonly WheelItem[]
+    label?: string
     slot?: number
     showSlots?: boolean
     om?: IdeaWheelOM
@@ -54,7 +55,7 @@
 </script>
 
 <div class="compass" class:compact={!showSlots}
-  role="slider" tabindex="0" aria-label="Idea direction" aria-valuemin="1" aria-valuemax="8"
+  role="slider" tabindex="0" aria-label={label} aria-valuemin="1" aria-valuemax="8"
   aria-valuenow={slot} aria-valuetext={items[slot - 1].label}
   onpointerdown={start} onpointermove={aim} onpointerup={finish}
   onpointerleave={() => angle = undefined} onpointercancel={() => angle = undefined}
