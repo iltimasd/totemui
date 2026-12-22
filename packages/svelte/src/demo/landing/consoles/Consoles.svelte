@@ -49,11 +49,24 @@
   }
   .consoles :global(.console [data-totem="Chip"] [data-totem="Label"]),
   .consoles :global(.console [data-totem="Chip"] [data-totem="Value"]) {
-    flex: none; max-width: 58%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    flex: none; white-space: nowrap;
+  }
+  .consoles :global(.console [data-totem="TriggerPad"] button) {
+    width: max-content; min-width: 72px; padding: 0 4px;
+  }
+  .consoles :global(.console [data-totem="TriggerPad"] [data-part="face"]) {
+    left: 5px; right: 5px; width: auto;
   }
   .consoles :global(.console [data-totem="TriggerPad"] [data-part="face"] span) {
-    margin: 21px 1px 0; letter-spacing: 0; font-size: 11px;
+    margin: 21px 4px 0; letter-spacing: 0; overflow: visible; text-overflow: clip;
   }
+  .consoles :global(.console [data-totem="EventLanes"] [data-part="labels"]) {
+    width: 44px; overflow: visible;
+  }
+  .consoles :global(.cx-strip) { min-width: max-content; }
+  .consoles :global(.cx-strip [data-totem="Fader"]),
+  .consoles :global(.cx-strip .fader) { width: max-content; min-width: max-content; }
+  .consoles :global(#console-intercept [style*="frontend"] .cx-row) { gap: 10px; }
   @media (min-width: 1200px) {
     .consoles :global(#console-intercept .deck),
     .consoles :global(#console-traffic .deck),

@@ -195,14 +195,14 @@
       </div>
     </Panel>
 
-    <Panel style="grid-area:telemetry" title="TLM / {current.id}">
+    <Panel style="grid-area:telemetry" title="TELEMETRY / {current.id}">
       <div class="cx-row cx-top fill">
         <div class="cx-col">
           <DataTag title="ALT" value={'FL' + Math.round(current.alt)} state="selected" />
           <DataTag title="HDG" value={three(current.hdg)} />
           <DataTag title="SPD" value={current.spd + ' KT'} />
-          <DataTag title="SQK" value={current.squawk} state={current.squawk === '1200' ? 'pinned' : 'idle'} />
-          <DataTag title="SEC" value={current.handed ? '13' : '12'} />
+          <DataTag title="SQUAWK" value={current.squawk} state={current.squawk === '1200' ? 'pinned' : 'idle'} />
+          <DataTag title="SECTOR" value={current.handed ? '13' : '12'} />
         </div>
         <div class="cx-row cx-top altitude">
           <Scale orientation="vertical" min={0} max={400} ticks={[0, 100, 200, 300, 400]} om={{ labels: true }} />
@@ -253,7 +253,7 @@
 
     <Panel style="grid-area:comms" title="COMMS">
       <div class="cx-col">
-        <ChatOutput size="compact" style="--tt-chat-width: {wide.current ? 432 : 280}px" highlight="ink" runs={messages.slice(-4).map((m, i, all) => ({ text: m.text + (i < all.length - 1 ? '  /  ' : ''), highlight: m.highlight }))}
+        <ChatOutput size="compact" style="--tt-chat-width: {wide.current ? 400 : 280}px" highlight="ink" runs={messages.slice(-4).map((m, i, all) => ({ text: m.text + (i < all.length - 1 ? '  /  ' : ''), highlight: m.highlight }))}
           om={{ header: 'S12 / 128.40', time: issued }} />
         <FaceKeys keys={keys} layout="inline" />
         <div class="cx-row fill">
@@ -276,7 +276,7 @@
   .fill { width: 100%; }
   @media (min-width: 1200px) {
     .deck {
-      grid-template-columns: 392px 156px 214px minmax(0, 1fr) 148px;
+      grid-template-columns: 392px 188px 214px minmax(0, 1fr) 148px;
       grid-template-areas: "radar telemetry cursor filters status" "radar clear clear comms comms";
     }
   }

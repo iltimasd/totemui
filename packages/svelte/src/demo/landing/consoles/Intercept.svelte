@@ -19,7 +19,7 @@
   const bins = 64
   const binMHz = .02
   const window = 20
-  const pads = ['CAPT', 'DEC', 'INJ', 'RPL'] as const
+  const pads = ['CAPTURE', 'DECODE', 'INJECT', 'REPLAY'] as const
   const keys: FaceKeysReading['keys'] = [
     { key: 'Q', action: 'CAPT', face: 'red' }, { key: 'W', action: 'DEC', face: 'green' },
     { key: 'E', action: 'INJ', face: 'pink' }, { key: 'R', action: 'RPL', face: 'blue' }
@@ -222,7 +222,7 @@
       <div class="sig"><Label text="SIG" tone="blue" om={{ rule: true }} /></div>
       <div class="cx-row cx-top fill">
         <div class="cx-strip"><Fader label="GAIN" orientation="vertical" bind:value={gain} om={{ label: true, value: true }} /></div>
-        <div class="cx-strip"><Fader label="SQL" orientation="vertical" bind:value={squelch} om={{ label: true, value: true, peak: rssi }} /></div>
+        <div class="cx-strip"><Fader label="SQUELCH" orientation="vertical" bind:value={squelch} om={{ label: true, value: true, peak: rssi }} /></div>
         <div class="cx-strip"><Fader label="IF" orientation="vertical" bind:value={intermediate} om={{ label: true, value: true }} /></div>
         <div class="cx-strip"><Fader label="RF" orientation="vertical" bind:value={radio} om={{ label: true, value: true }} /></div>
         <Meter value={rssi} orientation="vertical" fill="segmented" om={{ peak: Math.max(...history), threshold: squelch, scale: false }} aria-label="Signal strength" />
@@ -247,8 +247,8 @@
       <div class="sig"><Label text="SIG" tone="blue" om={{ rule: true }} /></div>
       <div class="cx-col">
         <Switch label="AGC" bind:checked={agc} om={{ label: true, state: true }} />
-        <Switch label="NTCH" bind:checked={notch} om={{ label: true, state: true }} />
-        <Switch label="SQL" bind:checked={gate} om={{ label: true, state: true }} />
+        <Switch label="NOTCH" bind:checked={notch} om={{ label: true, state: true }} />
+        <Switch label="SQUELCH" bind:checked={gate} om={{ label: true, state: true }} />
         <Switch label="LOCK" bind:checked={lock} oncommit={setLock} om={{ label: true, state: true }} />
       </div>
     </Panel>
@@ -281,14 +281,14 @@
       </div>
     </Panel>
 
-    <Panel style="grid-area:status" title="RX">
+    <Panel style="grid-area:status" title="RECEIVER">
       <Status treatment="accent" items={[
-        { label: 'MODE', value: mode }, { label: 'SQL', value: open ? 'OPEN' : 'SHUT' },
-        { label: 'AGC', value: agc ? 'ON' : 'OFF' }, { label: 'NTCH', value: notch ? 'ON' : 'OFF' }
+        { label: 'MODE', value: mode }, { label: 'SQUELCH', value: open ? 'OPEN' : 'SHUT' },
+        { label: 'AGC', value: agc ? 'ON' : 'OFF' }, { label: 'NOTCH', value: notch ? 'ON' : 'OFF' }
       ]} om={{ footer: { rate: '2.4M', depth: '12B' } }} />
     </Panel>
 
-    <Panel style="grid-area:command" title="CMD">
+    <Panel style="grid-area:command" title="COMMAND">
       <TextInput label="FREQ / FILTER" placeholder="433.920  BW 200  PSK" bind:value={command} maxlength={20}
         onkeydown={e => { if (e.key === 'Enter' && !e.isComposing) run() }}
         om={{ mode: lock ? 'LOCKED' : 'TUNE', target: 'RX 01' }} />
@@ -303,7 +303,7 @@
   @media (max-width: 479px) { .bars { zoom: 1; } }
   @media (min-width: 1200px) {
     .deck {
-      grid-template-columns: minmax(0, 1.2fr) 210px 220px 196px 148px;
+      grid-template-columns: minmax(0, 1fr) 210px 248px 220px 168px;
       grid-template-areas:
         "spectrum scope tuning frontend switches"
         "spectrum scope pads frontend status"

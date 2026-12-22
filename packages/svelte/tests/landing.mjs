@@ -146,7 +146,7 @@ async function checkConsoles(page) {
   assert.equal(await intercept.getByRole('radio', { name: 'SSB' }).getAttribute('aria-checked'), 'true')
   await intercept.getByRole('switch', { name: 'LOCK' }).click()
   assert.equal(await intercept.getByRole('slider', { name: 'COARSE' }).getAttribute('aria-disabled'), 'true')
-  await intercept.getByRole('button', { name: 'CAPT' }).click()
+  await intercept.getByRole('button', { name: 'CAPTURE' }).click()
   assert.match(await intercept.locator('[data-totem=Live]').textContent(), /HOLD/)
   await intercept.focus()
   await page.keyboard.press('q')
@@ -154,7 +154,7 @@ async function checkConsoles(page) {
 
   const traffic = page.locator('#console-traffic')
   await traffic.getByRole('button', { name: 'Select KR07' }).click()
-  assert.match(await traffic.locator('[data-totem=Panel]').filter({ hasText: 'TLM' }).first().textContent(), /KR07/)
+  assert.match(await traffic.locator('[data-totem=Panel]').filter({ hasText: 'TELEMETRY' }).first().textContent(), /KR07/)
   await traffic.getByRole('button', { name: 'ISSUE' }).click()
   assert.match(await traffic.locator('[data-totem=ChatOutput]').textContent(), /KR07 CLB FL320/)
   const x = traffic.getByRole('slider', { name: 'Sector cursor E' })
@@ -166,7 +166,7 @@ async function checkConsoles(page) {
   assert.equal(await lock.count(), 1)
   await traffic.focus()
   await page.keyboard.press('a')
-  assert.match(await traffic.locator('[data-totem=Panel]').filter({ hasText: 'TLM' }).first().textContent(), /VL22/)
+  assert.match(await traffic.locator('[data-totem=Panel]').filter({ hasText: 'TELEMETRY' }).first().textContent(), /VL22/)
 
   const sequencer = page.locator('#console-sequencer')
   const cell = sequencer.getByRole('button', { name: 'BASS step 2', exact: true })
@@ -185,6 +185,40 @@ async function checkConsoles(page) {
   assert.equal(await sequencer.getByRole('group', { name: 'Pattern transport' }).getAttribute('data-playback'), 'paused')
   await sequencer.getByRole('button', { name: 'Forward' }).click()
   assert.match(await sequencer.locator('[data-totem=Header]').textContent(), /STEP 05/)
+}
+
+async function checkConsoleLabels(page) {
+  for (const width of [1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+    const clipped = await page.evaluate(() => {
+      const bad = []
+      const root = document.querySelector('.consoles')
+      const nodes = root.querySelectorAll(
+        '[data-totem="TriggerPad"] [data-part="face"] span, [data-totem="Chip"] [data-totem="Label"], [data-totem="Chip"] [data-totem="Value"], [data-totem="EventLanes"] [data-part="labels"] > div, button, [data-part="title"]'
+      )
+      for (const node of nodes) {
+        if (!(node instanceof HTMLElement) || !node.textContent.trim()) continue
+        if (node.scrollWidth > node.clientWidth + 1) {
+          bad.push(`${node.closest('.console')?.id ?? 'consoles'} "${node.textContent.trim()}" ${node.scrollWidth}>${node.clientWidth}`)
+        }
+      }
+      const patch = document.querySelector('#console-sequencer .patch')
+      if (patch) {
+        const chips = [...patch.querySelectorAll('[data-totem="Chip"]')]
+        for (let i = 0; i < chips.length; i++) {
+          const a = chips[i].getBoundingClientRect()
+          for (let j = i + 1; j < chips.length; j++) {
+            const b = chips[j].getBoundingClientRect()
+            const overlap = a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1
+            if (overlap) bad.push(`patch chips overlap ${i}/${j}`)
+          }
+        }
+      }
+      return bad
+    })
+    assert.deepEqual(clipped, [], 'clipped labels at ' + width)
+  }
+  await page.setViewportSize({ width: 1280, height: 720 })
 }
 
 export async function checkLanding(browser, root) {
@@ -245,6 +279,7 @@ export async function checkLanding(browser, root) {
     await checkWheels(page, article)
     await checkSpirals(page)
     await checkConsoles(page)
+    await checkConsoleLabels(page)
     const faders = article.locator('figure').filter({has:page.locator('[data-totem=Fader]')})
     const linked = faders.nth(1).getByRole('slider')
     await linked.first().press('End')
