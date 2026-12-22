@@ -122,21 +122,15 @@ async function checkWheels(page, article) {
 }
 
 async function checkConsoles(page) {
-  const consoles = page.getByRole('region', { name: 'CONSOLES' })
+  const consoles = page.getByRole('region', { name: 'Instruments' })
+  assert.equal(await consoles.locator('.intro, .jump, #consoles-title').count(), 0)
   assert.deepEqual(await consoles.locator('.console h2').allTextContents(),
     ['01 RF SPECTRUM / SIGNAL INTERCEPT', '02 SECTOR TRAFFIC / TELEMETRY', '03 MODULAR SYNTH / SEQUENCER'])
   assert.ok(await page.evaluate(() => {
     const readme = document.querySelector('main article').getBoundingClientRect()
     return document.querySelector('.consoles').getBoundingClientRect().top >= readme.bottom
   }), 'consoles sit below the call to action')
-  for (const [name, id] of [['SEQUENCER', 'console-sequencer'], ['RF INTERCEPT', 'console-intercept'], ['SECTOR TRAFFIC', 'console-traffic']]) {
-    await consoles.getByRole('button', { name: 'Jump to ' + name }).click()
-    await page.waitForFunction(id => {
-      const top = document.getElementById(id).getBoundingClientRect().top
-      const bottom = innerHeight + scrollY >= document.documentElement.scrollHeight - 1
-      return top >= -1 && (top < 40 || bottom && top < innerHeight / 2)
-    }, id)
-  }
+  assert.ok(await consoles.locator('.sig').count() > 0, 'SIG group labels present')
 
   const intercept = page.locator('#console-intercept')
   const tag = title => intercept.locator('[data-totem=DataTag]').filter({ hasText: title }).locator('[data-part=value]')
@@ -152,7 +146,7 @@ async function checkConsoles(page) {
   assert.equal(await intercept.getByRole('radio', { name: 'SSB' }).getAttribute('aria-checked'), 'true')
   await intercept.getByRole('switch', { name: 'LOCK' }).click()
   assert.equal(await intercept.getByRole('slider', { name: 'COARSE' }).getAttribute('aria-disabled'), 'true')
-  await intercept.getByRole('button', { name: 'CAPTURE' }).click()
+  await intercept.getByRole('button', { name: 'CAPT' }).click()
   assert.match(await intercept.locator('[data-totem=Live]').textContent(), /HOLD/)
   await intercept.focus()
   await page.keyboard.press('q')
@@ -160,19 +154,19 @@ async function checkConsoles(page) {
 
   const traffic = page.locator('#console-traffic')
   await traffic.getByRole('button', { name: 'Select KR07' }).click()
-  assert.match(await traffic.locator('[data-totem=Panel]').filter({ hasText: 'TELEMETRY' }).first().textContent(), /KR07/)
+  assert.match(await traffic.locator('[data-totem=Panel]').filter({ hasText: 'TLM' }).first().textContent(), /KR07/)
   await traffic.getByRole('button', { name: 'ISSUE' }).click()
   assert.match(await traffic.locator('[data-totem=ChatOutput]').textContent(), /KR07 CLB FL320/)
   const x = traffic.getByRole('slider', { name: 'Sector cursor E' })
   await x.press('End')
   assert.equal(await x.inputValue(), '64')
-  const lock = traffic.locator('[data-totem=Label]').filter({ hasText: 'VECTOR LOCK' })
+  const lock = traffic.locator('[data-totem=Label]').filter({ hasText: 'LOCK' })
   assert.equal(await lock.count(), 0)
   await traffic.getByRole('button', { name: 'VECTOR' }).click()
   assert.equal(await lock.count(), 1)
   await traffic.focus()
   await page.keyboard.press('a')
-  assert.match(await traffic.locator('[data-totem=Panel]').filter({ hasText: 'TELEMETRY' }).first().textContent(), /VL22/)
+  assert.match(await traffic.locator('[data-totem=Panel]').filter({ hasText: 'TLM' }).first().textContent(), /VL22/)
 
   const sequencer = page.locator('#console-sequencer')
   const cell = sequencer.getByRole('button', { name: 'BASS step 2', exact: true })
@@ -216,6 +210,8 @@ export async function checkLanding(browser, root) {
     assert.equal(await article.locator('p:not(.note)').count(), 11)
     assert.equal(await article.locator('p:not(.note) + figure').count(), 11)
     assert.equal(await article.locator('pre').count(), 3)
+    assert.ok(await article.locator('pre span.keyword, pre span.command, pre span.tag, pre span.component').count() > 0,
+      'code snippets use syntax highlighting')
     assert.equal(await page.getByRole('heading', {level:1}).count(), 1)
     assert.deepEqual(await article.getByRole('heading', {level:2}).allTextContents(),
       ['Optionally Maximal', 'Signals and Readouts', 'Quickstart', 'License'])

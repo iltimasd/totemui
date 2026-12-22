@@ -11,6 +11,7 @@
   import Tracking from '../instrument/Tracking.svelte'
   import Direction from '../instrument/Direction.svelte'
   import SpiralPad from './SpiralPad.svelte'
+  import Code from './Code.svelte'
 
   const shared = new SharedCatalog()
   const sweep = createSweep(() => true)
@@ -51,9 +52,9 @@
     const body = lines.join('\n').trim()
     if (i < examples.length) return { title, sentences: body.split(/\n\s*\n|(?<=\.)\s+(?=[A-Z])/), notes: [] }
     const notes = body.split(/^(```[^\n]*\n[\s\S]*?^```)$/m).flatMap(part => {
-      const fence = part.match(/^```[^\n]*\n([\s\S]*?)\n?```$/)
-      if (fence) return [{ code: true, text: fence[1] }]
-      return part.split(/\n\s*\n/).map(text => text.trim()).filter(Boolean).map(text => ({ code: false, text }))
+      const fence = part.match(/^```([^\n]*)\n([\s\S]*?)\n?```$/)
+      if (fence) return [{ code: true, lang: fence[1].trim(), text: fence[2] }]
+      return part.split(/\n\s*\n/).map(text => text.trim()).filter(Boolean).map(text => ({ code: false, lang: '', text }))
     })
     return { title, sentences: [], notes }
   })
@@ -214,7 +215,7 @@
     {/each}
     {#each section.notes as note}
       {#if note.code}
-        <pre><code>{note.text}</code></pre>
+        <Code code={note.text} lang={note.lang} />
       {:else}
         <p class="note">{note.text}</p>
       {/if}
@@ -226,7 +227,9 @@
 <style>
   article {
     display: grid;
-    grid-template-columns: 1fr min(100%, 68ch) 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, min(100%, 68ch)) minmax(0, 1fr);
+    box-sizing: border-box;
+    width: 100%;
     max-width: calc(68ch * var(--demo-scale));
     margin: 4rem auto 5rem;
     padding-inline: clamp(0px, calc(1.25rem - 2vw), 1rem);
@@ -236,7 +239,7 @@
     overflow-wrap: anywhere;
     color: #c6c6ca;
   }
-  article > * { grid-column: 2; }
+  article > :global(*) { grid-column: 2; min-width: 0; max-width: 100%; }
   h1, h2 {
     margin: 0;
     color: var(--tt-paper);
@@ -247,16 +250,8 @@
   h1 { font-size: clamp(1.75rem, 5vw, 2.125rem); margin-bottom: 1.25rem; }
   h2 { font-size: clamp(1.25rem, 3.5vw, 1.5rem); margin: 3.5rem 0 1rem; }
   p { margin: 0; text-wrap: pretty; }
-  p.note + p.note, pre + p.note { margin-top: 1rem; }
-  pre {
-    min-width: 0;
-    margin: 1rem 0 1.5rem;
-    padding: 12px 14px;
-    overflow-x: auto;
-    border: 1px solid var(--tt-line);
-    font: 13px/1.5 var(--tt-font);
-    color: var(--tt-paper);
-  }
+  p.note + p.note { margin-top: 1rem; }
+  :global(article pre + p.note) { margin-top: 1rem; }
   mark { background: transparent; color: var(--face); }
   mark.marker {
     display: inline-block;
@@ -291,6 +286,9 @@
   .catalog:focus-visible { outline: 1px solid; outline-offset: 4px; }
   figure {
     grid-column: 1 / -1;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
     margin: calc(1.5rem / var(--demo-scale)) 0 calc(2.5rem / var(--demo-scale));
     zoom: var(--demo-scale);
     container: example / inline-size;

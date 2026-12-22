@@ -7,3 +7,6 @@ build/
 .consumer-*/
 *.tgz
 .DS_Store
+.vercel
+.env*
+.screenshots/

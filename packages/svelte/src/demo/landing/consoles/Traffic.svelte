@@ -30,7 +30,7 @@
     ['VL22', -12, -38, 20, 180, 120, '7012', 'dot'], ['MN63', 50, -20, 290, 250, 310, '5520', 'diamond'],
     ['PQ18', -54, -10, 75, 150, 60, '1200', 'tick'], ['ZB90', 6, 12, 160, 210, 240, '6644', 'plus']
   ]
-  const wide = new MediaQuery('min-width: 1280px')
+  const wide = new MediaQuery('min-width: 1200px')
   const narrow = new MediaQuery('max-width: 359px')
   const exit: Point = { x: 64, y: 40 }
 
@@ -141,7 +141,7 @@
   </div>
 
   <div class="deck">
-    <Panel style="grid-area:radar" title="SECTOR 12  /  128 NM">
+    <Panel style="grid-area:radar" title="SECTOR 12">
       <div class="radar" style:width="{span}px" style:height="{span}px">
         <div class="plot" style:zoom={span / 128}>
           <MovementTrail points={current.trail.length > 1 ? current.trail : [current.trail[0], current.trail[0]]}
@@ -186,49 +186,51 @@
           {/each}
         {/if}
       </div>
-      <Scale min={0} max={128} ticks={[0, 64, 128]} format={n => n + (n === 128 ? 'NM' : '')} om={{ labels: true }} />
-      <div class="cx-row">
+      <div class="cx-row fill">
+        <Scale min={0} max={128} ticks={[0, 64, 128]} format={n => n + (n === 128 ? 'NM' : '')} om={{ labels: true }} />
         <Value value={String(targets.length)} om={{ prefix: 'TRK' }} />
-        <Value value={String(cursor.x)} om={{ prefix: 'CUR X' }} />
+        <Value value={String(cursor.x)} om={{ prefix: 'X' }} />
         <Value value={String(cursor.y)} om={{ prefix: 'Y' }} />
-        <Label text={vector ? 'VECTOR LOCK' : 'FREE'} tone={vector ? 'blue' : 'muted'} />
+        <Label text={vector ? 'LOCK' : 'FREE'} tone={vector ? 'blue' : 'muted'} />
       </div>
     </Panel>
 
-    <Panel style="grid-area:telemetry" title="TELEMETRY  /  {current.id}">
-      <div class="cx-row cx-top">
+    <Panel style="grid-area:telemetry" title="TLM / {current.id}">
+      <div class="cx-row cx-top fill">
         <div class="cx-col">
           <DataTag title="ALT" value={'FL' + Math.round(current.alt)} state="selected" />
           <DataTag title="HDG" value={three(current.hdg)} />
           <DataTag title="SPD" value={current.spd + ' KT'} />
-          <DataTag title="SQUAWK" value={current.squawk} state={current.squawk === '1200' ? 'pinned' : 'idle'} />
-          <DataTag title="SECTOR" value={current.handed ? '13' : '12'} />
+          <DataTag title="SQK" value={current.squawk} state={current.squawk === '1200' ? 'pinned' : 'idle'} />
+          <DataTag title="SEC" value={current.handed ? '13' : '12'} />
         </div>
         <div class="cx-row cx-top altitude">
           <Scale orientation="vertical" min={0} max={400} ticks={[0, 100, 200, 300, 400]} om={{ labels: true }} />
           <Meter value={current.alt} max={400} orientation="vertical" om={{ threshold: current.clearedAlt, scale: false }} aria-label="Altitude" />
         </div>
       </div>
-      <div class="cx-row">
+      <div class="cx-row fill">
         <Delta baseline={current.clearedAlt} current={Math.round(current.alt)} om={{ current: true }} />
         <Counter current={inSector} total={8} />
       </div>
     </Panel>
 
-    <Panel style="grid-area:cursor" title="CURSOR  /  VECTOR">
+    <Panel style="grid-area:cursor" title="CURSOR">
+      <div class="sig"><Label text="SIG" tone="blue" om={{ rule: true }} /></div>
       <XYPad label="Sector cursor" bind:value={cursor} xLabel="E" yLabel="N"
         om={{ axisLabels: true, coordinates: true }} />
       <Value value={three(bearing(current, cursor))} treatment="accent" om={{ prefix: 'BRG', unit: 'DEG' }} />
     </Panel>
 
-    <Panel style="grid-area:filters" title="FILTERS">
+    <Panel style="grid-area:filters" title="FILTER">
+      <div class="sig"><Label text="SIG" tone="blue" om={{ rule: true }} /></div>
       <div class="cx-col">
-        <OptionRow name="XPDR" bind:selected={transponder} om={{ metadata: { label: 'TAGS', value: transponder ? 'ON' : 'OFF' } }} />
-        <OptionRow name="VECTOR" bind:selected={vector} om={{ metadata: { label: 'LOCK', value: vector ? current.id : '--' } }} />
-        <OptionRow name="CORRIDOR" bind:selected={corridor} om={{ metadata: { label: 'J41', value: corridor ? 'SHOW' : 'HIDE' } }} />
+        <OptionRow name="XPDR" bind:selected={transponder} om={{ metadata: { label: 'TAG', value: transponder ? 'ON' : 'OFF' } }} />
+        <OptionRow name="VECTOR" bind:selected={vector} om={{ metadata: { label: 'LCK', value: vector ? current.id : '--' } }} />
+        <OptionRow name="CORRIDOR" bind:selected={corridor} om={{ metadata: { label: 'J41', value: corridor ? 'ON' : 'OFF' } }} />
         <OptionRow name="ALERTS" bind:selected={alerts} om={{ confidence: Math.min(100, conflicts.length * 50) }} />
       </div>
-      <Selector label="CLASS" options={classes} columns={narrow.current ? 3 : 5} bind:value={filter} om={{ label: true }}>
+      <Selector label="CLASS" options={classes} columns={narrow.current ? 3 : 5} bind:value={filter}>
         {#snippet option(item, on)}
           {#if item.id === 'ALL'}<Marker shape="outline" tone={on ? 'paper' : 'muted'} />
           {:else}<Marker shape={item.id as 'diamond'} tone={on ? 'pink' : 'muted'} />{/if}
@@ -237,8 +239,9 @@
       </Selector>
     </Panel>
 
-    <Panel style="grid-area:clear" title="CLEARANCE">
-      <div class="cx-row cx-top">
+    <Panel style="grid-area:clear" title="CLEAR">
+      <div class="sig"><Label text="SIG" tone="blue" om={{ rule: true }} /></div>
+      <div class="cx-row cx-top fill">
         <Direction items={clearances} bind:slot label="Clearance" showSlots={!narrow.current} />
         <div class="cx-col">
           <WheelSlot label={clearance.label} state="selected" />
@@ -248,14 +251,14 @@
       </div>
     </Panel>
 
-    <Panel style="grid-area:comms" title="COMMS  /  HANDOFF">
+    <Panel style="grid-area:comms" title="COMMS">
       <div class="cx-col">
-      <ChatOutput size="compact" style="--tt-chat-width: {wide.current ? 432 : 280}px" highlight="ink" runs={messages.slice(-4).map((m, i, all) => ({ text: m.text + (i < all.length - 1 ? '  /  ' : ''), highlight: m.highlight }))}
-        om={{ header: 'S12 / 128.40', time: issued }} />
-      <FaceKeys keys={keys} layout="inline" />
-      <div class="cx-row">
-        {#each keys as k (k.key)}<Binding input="key" keys={[k.key]} face={k.face} om={{ action: k.action }} />{/each}
-      </div>
+        <ChatOutput size="compact" style="--tt-chat-width: {wide.current ? 432 : 280}px" highlight="ink" runs={messages.slice(-4).map((m, i, all) => ({ text: m.text + (i < all.length - 1 ? '  /  ' : ''), highlight: m.highlight }))}
+          om={{ header: 'S12 / 128.40', time: issued }} />
+        <FaceKeys keys={keys} layout="inline" />
+        <div class="cx-row fill">
+          {#each keys as k (k.key)}<Binding input="key" keys={[k.key]} face={k.face} om={{ action: k.action }} />{/each}
+        </div>
       </div>
     </Panel>
 
@@ -270,9 +273,10 @@
 
 <style>
   .radar { position: relative; overflow: hidden; }
-  @media (min-width: 1280px) {
+  .fill { width: 100%; }
+  @media (min-width: 1200px) {
     .deck {
-      grid-template-columns: 392px 156px 214px minmax(0, 1fr) 156px;
+      grid-template-columns: 392px 156px 214px minmax(0, 1fr) 148px;
       grid-template-areas: "radar telemetry cursor filters status" "radar clear clear comms comms";
     }
   }
