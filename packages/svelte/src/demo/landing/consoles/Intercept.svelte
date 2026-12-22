@@ -192,10 +192,10 @@
 
   <div class="deck">
     <Panel style="grid-area:spectrum" title="SPECTRUM">
-      <div class="bars"><Sparkline samples={spectrum} min={0} max={100} plot="bars" om={false} /></div>
+      <div class="grow bars"><Sparkline samples={spectrum} min={0} max={100} plot="bars" om={false} /></div>
       <RangeSelector label="PASSBAND" max={bins} minSpan={1} bind:value={passband}
         om={{ endpoints: true, span: true, distribution: { samples: spectrum, min: 0, max: 100, plot: 'filled', om: false } }} />
-      <div class="cx-row fill">
+      <div class="cx-row">
         <FrequencyTag frequency={tuned.toFixed(3)} state="live" />
         {#if target}<FrequencyTag frequency={target.f.toFixed(3)} state="selected" />{/if}
         {#each memories as memory (memory)}
@@ -204,110 +204,111 @@
           </button>
         {/each}
       </div>
+      <div class="grow history"><Sparkline samples={history} min={0} max={100} plot="stepped" om={{ latest: true, extrema: true }} /></div>
+      <Meter value={rssi} fill="segmented" om={{ peak: Math.max(...history), threshold: squelch, scale: false }} aria-label="RSSI meter" />
+      <div class="cx-row">
+        <Delta baseline={baseline} current={rssi} om={{ current: true }} />
+        <Counter current={decoded % 64} total={64} />
+        <Live state={live} />
+        <Time format="elapsed" value={capturing ? t - captureStart : 0} om={{ label: 'CAPT' }} />
+      </div>
     </Panel>
 
     <Panel style="grid-area:scope" title="BEARING">
-      <div class="cx-row cx-top fill">
-        <Scope {blips} sweep="scanning" angle={(t * 72) % 360} om={{ tags: true, rangeGrid: true }} />
-        <div class="cx-col">
+      <div class="cx-row cx-top bearing">
+        <div class="grow scope"><Scope {blips} sweep="scanning" angle={(t * 72) % 360} om={{ tags: true, rangeGrid: true }} /></div>
+        <div class="cx-col tags">
           <DataTag title="RSSI" value={rssi} state={open ? 'selected' : 'idle'} />
           <DataTag title="SNR" value={snr + ' DB'} />
           <DataTag title="DRIFT" value={(drift > 0 ? '+' : '') + drift + ' K'} state={Math.abs(drift) > 20 ? 'selected' : 'idle'} />
           <DataTag title="BER" value={ber} state={lock ? 'pinned' : 'idle'} />
+          <Chip label="TGT" value={target?.id ?? '--'} treatment={target ? 'inverse' : 'plain'} />
+          <Chip label="BW" value={width + 'K'} />
         </div>
       </div>
     </Panel>
 
-    <Panel style="grid-area:frontend" title="FRONT END">
-      <div class="sig"><Label text="SIG" tone="blue" om={{ rule: true }} /></div>
-      <div class="cx-row cx-top fill">
+    <Panel style="grid-area:frontend" title="RF CHAIN">
+      <div class="cx-row cx-top chain fill-meters">
         <div class="cx-strip"><Fader label="GAIN" orientation="vertical" bind:value={gain} om={{ label: true, value: true }} /></div>
-        <div class="cx-strip"><Fader label="SQUELCH" orientation="vertical" bind:value={squelch} om={{ label: true, value: true, peak: rssi }} /></div>
+        <div class="cx-strip"><Fader label="SQL" orientation="vertical" bind:value={squelch} om={{ label: true, value: true, peak: rssi }} /></div>
         <div class="cx-strip"><Fader label="IF" orientation="vertical" bind:value={intermediate} om={{ label: true, value: true }} /></div>
         <div class="cx-strip"><Fader label="RF" orientation="vertical" bind:value={radio} om={{ label: true, value: true }} /></div>
         <Meter value={rssi} orientation="vertical" fill="segmented" om={{ peak: Math.max(...history), threshold: squelch, scale: false }} aria-label="Signal strength" />
       </div>
     </Panel>
 
-    <Panel style="grid-area:tuning" title="TUNING">
-      <div class="sig"><Label text="SIG" tone="blue" om={{ rule: true }} /></div>
-      <div class="cx-row cx-top fill">
+    <Panel style="grid-area:tuning" title="TUNE">
+      <div class="cx-row cx-top tune-enc">
         <Encoder label="COARSE" bind:value={coarse} disabled={lock} om={{ label: true, value: { format: () => tuned.toFixed(2) } }} />
         <Encoder label="FINE" bind:value={fine} disabled={lock} om={{ label: true, value: true, delta: { baseline: 50 } }} />
       </div>
-      <Selector label="MODE" options={modes} columns={5} bind:value={mode} />
-      <div class="cx-row fill">
-        <Chip label="TGT" value={target?.id ?? '--'} treatment={target ? 'inverse' : 'plain'} />
-        <Chip label="MOD" value={target?.mode ?? '--'} treatment={target && target.mode === mode ? 'accent' : 'plain'} />
-        <Chip label="BW" value={width + 'K'} />
+      <div class="grow">
+        <Selector label="MODE" options={modes} columns={5} bind:value={mode} />
       </div>
+      <Chip label="TGT" value={target?.mode ?? '--'} treatment={target && target.mode === mode ? 'inverse' : 'plain'} />
     </Panel>
 
     <Panel style="grid-area:switches" title="PATH">
-      <div class="sig"><Label text="SIG" tone="blue" om={{ rule: true }} /></div>
-      <div class="cx-col">
+      <div class="cx-col fill">
         <Switch label="AGC" bind:checked={agc} om={{ label: true, state: true }} />
         <Switch label="NOTCH" bind:checked={notch} om={{ label: true, state: true }} />
-        <Switch label="SQUELCH" bind:checked={gate} om={{ label: true, state: true }} />
+        <Switch label="SQL" bind:checked={gate} om={{ label: true, state: true }} />
         <Switch label="LOCK" bind:checked={lock} oncommit={setLock} om={{ label: true, state: true }} />
       </div>
+      <Status treatment="accent" items={[
+        { label: 'SQL', value: open ? 'OPEN' : 'SHUT' },
+        { label: 'RATE', value: '2.4M' }, { label: 'DEPTH', value: '12B' }
+      ]} />
     </Panel>
 
     <Panel style="grid-area:pads" title="ACTIONS">
-      <div class="sig"><Label text="SIG" tone="blue" om={{ rule: true }} /></div>
       <div class="cx-pads">
         {#each pads as pad, i (pad)}
           <TriggerPad action={pad} onhit={() => hit(i)} om={{ binding: { input: 'key', keys: [keys[i].key], face: keys[i].face } }} />
         {/each}
       </div>
-    </Panel>
-
-    <Panel style="grid-area:log" title="BURST">
-      <EventLanes {tracks} window={[t - window, t]} om={{ labels: true, playhead: { at: t - .1, om: { now: false } } }} />
-      <div class="cx-row fill">
-        <Live state={live} />
-        <Time format="elapsed" value={capturing ? t - captureStart : 0} om={{ label: 'CAPT' }} />
+      <div class="cx-row">
         <StateLamp state={open ? 'on' : 'off'} om={{ word: true }} />
         <StateLamp state={lock ? 'selected' : capturing ? 'pending' : 'off'} om={{ word: true }} />
       </div>
     </Panel>
 
-    <Panel style="grid-area:levels" title="LEVEL">
-      <Sparkline samples={history} min={0} max={100} plot="stepped" om={{ latest: true, extrema: true }} />
-      <Meter value={rssi} fill="segmented" om={{ peak: Math.max(...history), threshold: squelch, scale: { om: { labels: true } } }} aria-label="RSSI meter" />
-      <div class="cx-row fill">
-        <Delta baseline={baseline} current={rssi} om={{ current: true }} />
-        <Counter current={decoded % 64} total={64} />
+    <Panel style="grid-area:log" title="BURST">
+      <EventLanes {tracks} window={[t - window, t]} om={{ labels: true, playhead: { at: t - .1, om: { now: false } } }} />
+    </Panel>
+
+    <Panel style="grid-area:command" title="CMD">
+      <div class="cx-row">
+        <TextInput label="FREQ / FILTER" placeholder="433.920  BW 200  PSK" bind:value={command} maxlength={20}
+          onkeydown={e => { if (e.key === 'Enter' && !e.isComposing) run() }}
+          om={{ mode: lock ? 'LOCKED' : 'TUNE', target: 'RX 01' }} />
+        <Label text={reply} tone={reply.startsWith('ERR') ? 'red' : 'green'} />
       </div>
-    </Panel>
-
-    <Panel style="grid-area:status" title="RECEIVER">
-      <Status treatment="accent" items={[
-        { label: 'MODE', value: mode }, { label: 'SQUELCH', value: open ? 'OPEN' : 'SHUT' },
-        { label: 'AGC', value: agc ? 'ON' : 'OFF' }, { label: 'NOTCH', value: notch ? 'ON' : 'OFF' }
-      ]} om={{ footer: { rate: '2.4M', depth: '12B' } }} />
-    </Panel>
-
-    <Panel style="grid-area:command" title="COMMAND">
-      <TextInput label="FREQ / FILTER" placeholder="433.920  BW 200  PSK" bind:value={command} maxlength={20}
-        onkeydown={e => { if (e.key === 'Enter' && !e.isComposing) run() }}
-        om={{ mode: lock ? 'LOCKED' : 'TUNE', target: 'RX 01' }} />
-      <Label text={reply} tone={reply.startsWith('ERR') ? 'red' : 'green'} />
+      <div class="grow cmd-wave">
+        <Sparkline samples={spectrum.slice(passband[0], passband[1] + 1)} min={0} max={100} plot="filled" om={false} />
+      </div>
     </Panel>
   </div>
 </section>
 
 <style>
-  .bars { zoom: 2; width: 100%; }
-  .fill { width: 100%; }
-  @media (max-width: 479px) { .bars { zoom: 1; } }
+  .bars { zoom: 2.4; min-height: 56px; }
+  .history { min-height: 36px; }
+  .scope { zoom: 1.25; min-width: 148px; min-height: 148px; place-items: stretch; }
+  .bearing { height: 100%; }
+  .tags { width: max-content; align-content: space-between; height: 100%; }
+  .chain { gap: 6px; height: 100%; min-height: 220px; }
+  .tune-enc { justify-content: space-around; }
+  .cmd-wave { min-height: 48px; }
+  @media (max-width: 479px) { .bars { zoom: 1.2; } .scope { zoom: 1; } }
   @media (min-width: 1200px) {
     .deck {
-      grid-template-columns: minmax(0, 1fr) 210px 248px 220px 168px;
+      grid-template-columns: minmax(0, 1.2fr) minmax(200px, max-content) minmax(200px, 220px) max-content 148px;
+      grid-template-rows: minmax(280px, auto) minmax(160px, auto);
       grid-template-areas:
         "spectrum scope tuning frontend switches"
-        "spectrum scope pads frontend status"
-        "log levels levels command command";
+        "log pads command command command";
     }
   }
   .memory { all: unset; cursor: pointer; }

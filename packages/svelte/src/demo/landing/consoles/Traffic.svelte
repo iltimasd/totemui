@@ -186,7 +186,7 @@
           {/each}
         {/if}
       </div>
-      <div class="cx-row fill">
+      <div class="cx-row">
         <Scale min={0} max={128} ticks={[0, 64, 128]} format={n => n + (n === 128 ? 'NM' : '')} om={{ labels: true }} />
         <Value value={String(targets.length)} om={{ prefix: 'TRK' }} />
         <Value value={String(cursor.x)} om={{ prefix: 'X' }} />
@@ -196,35 +196,37 @@
     </Panel>
 
     <Panel style="grid-area:telemetry" title="TELEMETRY / {current.id}">
-      <div class="cx-row cx-top fill">
-        <div class="cx-col">
+      <div class="cx-row cx-top telem">
+        <div class="cx-col fill">
           <DataTag title="ALT" value={'FL' + Math.round(current.alt)} state="selected" />
           <DataTag title="HDG" value={three(current.hdg)} />
           <DataTag title="SPD" value={current.spd + ' KT'} />
           <DataTag title="SQUAWK" value={current.squawk} state={current.squawk === '1200' ? 'pinned' : 'idle'} />
           <DataTag title="SECTOR" value={current.handed ? '13' : '12'} />
+          <Delta baseline={current.clearedAlt} current={Math.round(current.alt)} om={{ current: true }} />
+          <Counter current={inSector} total={8} />
         </div>
-        <div class="cx-row cx-top altitude">
+        <div class="cx-row cx-top altitude fill-meters">
           <Scale orientation="vertical" min={0} max={400} ticks={[0, 100, 200, 300, 400]} om={{ labels: true }} />
           <Meter value={current.alt} max={400} orientation="vertical" om={{ threshold: current.clearedAlt, scale: false }} aria-label="Altitude" />
         </div>
       </div>
-      <div class="cx-row fill">
-        <Delta baseline={current.clearedAlt} current={Math.round(current.alt)} om={{ current: true }} />
-        <Counter current={inSector} total={8} />
-      </div>
     </Panel>
 
     <Panel style="grid-area:cursor" title="CURSOR">
-      <div class="sig"><Label text="SIG" tone="blue" om={{ rule: true }} /></div>
-      <XYPad label="Sector cursor" bind:value={cursor} xLabel="E" yLabel="N"
-        om={{ axisLabels: true, coordinates: true }} />
+      <div class="grow pad">
+        <XYPad label="Sector cursor" bind:value={cursor} xLabel="E" yLabel="N"
+          om={{ axisLabels: true, coordinates: true }} />
+      </div>
       <Value value={three(bearing(current, cursor))} treatment="accent" om={{ prefix: 'BRG', unit: 'DEG' }} />
+      <Status treatment="accent" items={[
+        { label: 'TFC', value: inSector }, { label: 'CONF', value: conflicts.length },
+        { label: 'HDOF', value: targets.length - inSector }, { label: 'CLR', value: clearance.id }
+      ]} />
     </Panel>
 
     <Panel style="grid-area:filters" title="FILTER">
-      <div class="sig"><Label text="SIG" tone="blue" om={{ rule: true }} /></div>
-      <div class="cx-col">
+      <div class="cx-col fill">
         <OptionRow name="XPDR" bind:selected={transponder} om={{ metadata: { label: 'TAG', value: transponder ? 'ON' : 'OFF' } }} />
         <OptionRow name="VECTOR" bind:selected={vector} om={{ metadata: { label: 'LCK', value: vector ? current.id : '--' } }} />
         <OptionRow name="CORRIDOR" bind:selected={corridor} om={{ metadata: { label: 'J41', value: corridor ? 'ON' : 'OFF' } }} />
@@ -240,44 +242,47 @@
     </Panel>
 
     <Panel style="grid-area:clear" title="CLEAR">
-      <div class="sig"><Label text="SIG" tone="blue" om={{ rule: true }} /></div>
-      <div class="cx-row cx-top fill">
+      <div class="cx-row cx-top clear-row">
         <Direction items={clearances} bind:slot label="Clearance" showSlots={!narrow.current} />
-        <div class="cx-col">
+        <div class="cx-col fill issue">
           <WheelSlot label={clearance.label} state="selected" />
-          <TriggerPad action="ISSUE" onhit={issue} om={{ binding: { input: 'key', keys: ['D'], face: 'red' } }} />
+          <div class="grow issue-pad">
+            <TriggerPad action="ISSUE" onhit={issue} om={{ binding: { input: 'key', keys: ['D'], face: 'red' } }} />
+          </div>
           <Label text={current.id} tone="pink" />
         </div>
       </div>
     </Panel>
 
     <Panel style="grid-area:comms" title="COMMS">
-      <div class="cx-col">
-        <ChatOutput size="compact" style="--tt-chat-width: {wide.current ? 400 : 280}px" highlight="ink" runs={messages.slice(-4).map((m, i, all) => ({ text: m.text + (i < all.length - 1 ? '  /  ' : ''), highlight: m.highlight }))}
-          om={{ header: 'S12 / 128.40', time: issued }} />
+      <div class="cx-col fill">
+        <div class="grow chat">
+          <ChatOutput size="compact" style="--tt-chat-width: {wide.current ? 520 : 280}px" highlight="ink" runs={messages.slice(-4).map((m, i, all) => ({ text: m.text + (i < all.length - 1 ? '  /  ' : ''), highlight: m.highlight }))}
+            om={{ header: 'S12 / 128.40', time: issued }} />
+        </div>
         <FaceKeys keys={keys} layout="inline" />
-        <div class="cx-row fill">
+        <div class="cx-row">
           {#each keys as k (k.key)}<Binding input="key" keys={[k.key]} face={k.face} om={{ action: k.action }} />{/each}
         </div>
       </div>
-    </Panel>
-
-    <Panel style="grid-area:status" title="SECTOR">
-      <Status treatment="accent" items={[
-        { label: 'TFC', value: inSector }, { label: 'CONF', value: conflicts.length },
-        { label: 'HDOF', value: targets.length - inSector }, { label: 'CLR', value: clearance.id }
-      ]} />
     </Panel>
   </div>
 </section>
 
 <style>
-  .radar { position: relative; overflow: hidden; }
-  .fill { width: 100%; }
+  .radar { position: relative; overflow: hidden; width: 100%; }
+  .telem { height: 100%; min-height: 0; }
+  .pad { zoom: 1.65; width: 100%; min-height: 160px; display: grid; place-items: stretch; justify-items: stretch; }
+  .altitude { gap: 2px; height: 100%; min-height: 200px; }
+  .clear-row { height: 100%; min-height: 0; }
+  .issue { min-width: 88px; }
+  .issue-pad { min-height: 64px; }
+  .chat { min-height: 160px; width: 100%; }
   @media (min-width: 1200px) {
     .deck {
-      grid-template-columns: 392px 188px 214px minmax(0, 1fr) 148px;
-      grid-template-areas: "radar telemetry cursor filters status" "radar clear clear comms comms";
+      grid-template-columns: 392px minmax(160px, 176px) minmax(200px, 220px) minmax(0, 1fr);
+      grid-template-rows: minmax(400px, auto) minmax(280px, auto);
+      grid-template-areas: "radar telemetry cursor filters" "clear clear comms comms";
     }
   }
   .overlay { position: absolute; inset: 0; pointer-events: none; }
@@ -296,5 +301,4 @@
   .target.dim { opacity: .35; }
   .tag, .cursor, .callout, .alert { position: absolute; pointer-events: none; }
   .cursor { translate: -50% -50%; }
-  .altitude { gap: 2px; }
 </style>

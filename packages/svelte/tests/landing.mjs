@@ -130,7 +130,8 @@ async function checkConsoles(page) {
     const readme = document.querySelector('main article').getBoundingClientRect()
     return document.querySelector('.consoles').getBoundingClientRect().top >= readme.bottom
   }), 'consoles sit below the call to action')
-  assert.ok(await consoles.locator('.sig').count() > 0, 'SIG group labels present')
+  assert.equal(await consoles.locator('.sig').count(), 0, 'no literal SIG chrome under panel titles')
+  assert.equal(await consoles.locator('[data-totem=Label]').filter({ hasText: /^\s*SIG\s*$/ }).count(), 0)
 
   const intercept = page.locator('#console-intercept')
   const tag = title => intercept.locator('[data-totem=DataTag]').filter({ hasText: title }).locator('[data-part=value]')

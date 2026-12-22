@@ -1,6 +1,6 @@
 <script lang="ts">
   import {
-    Chip, Encoder, EventLanes, Fader, Header, Label, Layer, Meter, Panel, ParallaxContext, Playhead, Scope,
+    Chip, Encoder, EventLanes, Fader, Header, Layer, Meter, Panel, ParallaxContext, Playhead, Scope,
     Scrubber, Sparkline, StateLamp, Stepper, Switch, TimeAxis, Transport, TriggerPad, Value,
     type FaceKeysReading, type LaneEvent, type ScopeBlip, type Track, type TransportCommand
   } from '@totemui/svelte'
@@ -8,7 +8,8 @@
   import { consoleKeys, consoleMotion, noise } from './motion.svelte.js'
 
   const voices = ['KICK', 'SNARE', 'HAT', 'BASS', 'LEAD'] as const
-    const faces = ['red', 'pink', 'blue', 'green', 'paper'] as const
+  const lanes = ['KCK', 'SNR', 'HAT', 'BAS', 'LED'] as const
+  const faces = ['red', 'pink', 'blue', 'green', 'paper'] as const
   const shapes = ['square', 'diamond', 'tick', 'bar', 'plus'] as const
   const keys: FaceKeysReading['keys'] = [
     { key: 'Z', action: 'KICK', face: 'red' }, { key: 'X', action: 'SNARE', face: 'pink' },
@@ -43,7 +44,7 @@
   const step = $derived(Math.floor(position / stepLength + 1e-6) % steps)
   const progress = $derived(position / stepLength)
   const tracks = $derived<Track[]>(voices.map((id, v) => ({
-    id, label: id,
+    id, label: lanes[v],
     events: pattern[v].flatMap((on, s) => on ? [{ time: s, shape: shapes[v], tone: s === step && playback === 'playing' ? 'pink' : faces[v] } as LaneEvent] : [])
   })))
   const channel = $derived(envelopes.map((e, v) => Math.round(e * levels[v])))
@@ -115,10 +116,10 @@
 
   <div class="deck">
     <Panel style="grid-area:steps" title="STEPS / {rec ? 'WRITE' : 'EDIT'}">
-      <div class="cells" role="group" aria-label="Step pattern">
+      <div class="grow cells" role="group" aria-label="Step pattern">
         {#each voices as voice, v (voice)}
           <div class="cell-row">
-            <span class="voice">{voice}</span>
+            <span class="voice">{lanes[v]}</span>
             {#each pattern[v] as on, s (s)}
               <button class={{ cell: true, on, now: s === step, bar: s % 4 === 0 }}
                 aria-label={`${voice} step ${s + 1}`} aria-pressed={on} onclick={() => pattern[v][s] = !on}></button>
@@ -137,39 +138,49 @@
       </div>
     </Panel>
 
+    <Panel style="grid-area:pads" title="PADS">
+      <div class="cx-pads five">
+        {#each voices as voice, v (voice)}
+          <TriggerPad action={voice} onhit={() => hit(v)} om={{ binding: { input: 'key', keys: [keys[v].key], face: keys[v].face } }} />
+        {/each}
+      </div>
+    </Panel>
+
     <Panel style="grid-area:lanes" title="LANES">
       <EventLanes {tracks} window={[-.5, steps - .5]} om={{ labels: true, playhead: { at: progress - .5, om: { now: false } } }} />
       <TimeAxis elapsed={position} span={Math.ceil(duration)} ticks="major" />
     </Panel>
 
     <Panel style="grid-area:voice" title="FILTER">
-      <div class="sig"><Label text="SIG" tone="blue" om={{ rule: true }} /></div>
-      <div class="cx-row cx-top encoders fill">
-        <Encoder label="CUTOFF" bind:value={cutoff} om={{ label: true, value: true }} />
+      <div class="cx-row cx-top encoders">
+        <Encoder label="CUT" bind:value={cutoff} om={{ label: true, value: true }} />
         <Encoder label="RES" bind:value={resonance} max={95} om={{ label: true, value: true }} />
-        <Encoder label="DRIVE" bind:value={drive} om={{ label: true, value: true }} />
+        <Encoder label="DRV" bind:value={drive} om={{ label: true, value: true }} />
         <Encoder label="LFO" bind:value={lfo} om={{ label: true, value: true }} />
-        <Encoder label="DECAY" bind:value={decay} om={{ label: true, value: true }} />
+        <Encoder label="DEC" bind:value={decay} om={{ label: true, value: true }} />
       </div>
-      <Sparkline samples={wave} min={0} max={100} plot="stepped" om={{ latest: true }} />
+      <div class="grow wave">
+        <Sparkline samples={wave} min={0} max={100} plot="stepped" om={{ latest: true }} />
+      </div>
     </Panel>
 
     <Panel style="grid-area:scope" title="ORBIT">
-      <ParallaxContext {clock} travel={3} disabled={playback !== 'playing'}>
-        <div class="stack">
-          <Layer d={-1}><div class="depth"></div></Layer>
-          <Layer d={1}><Scope blips={orbit} sweep="scanning" angle={(step / steps) * 360} om={{ tags: true }} /></Layer>
-        </div>
-      </ParallaxContext>
+      <div class="grow orbit">
+        <ParallaxContext {clock} travel={3} disabled={playback !== 'playing'}>
+          <div class="stack">
+            <Layer d={-1}><div class="depth"></div></Layer>
+            <Layer d={1}><Scope blips={orbit} sweep="scanning" angle={(step / steps) * 360} om={{ tags: true }} /></Layer>
+          </div>
+        </ParallaxContext>
+      </div>
       <Value value={left + right} treatment="accent" om={{ prefix: 'SUM', unit: 'VU' }} />
     </Panel>
 
-    <Panel style="grid-area:mixer" title="MIXER">
-      <div class="sig"><Label text="SIG" tone="blue" om={{ rule: true }} /></div>
-      <div class="cx-row cx-top fill">
+    <Panel style="grid-area:mixer" title="MIX">
+      <div class="cx-row cx-top mix-row fill-meters">
         {#each voices as voice, v (voice)}
           <div class="cx-row cx-top channel">
-            <Fader label={voice} orientation="vertical" bind:value={levels[v]} om={{ label: true, value: true }} />
+            <Fader label={lanes[v]} orientation="vertical" bind:value={levels[v]} om={{ label: true, value: true }} />
             <Meter value={channel[v]} orientation="vertical" fill="segmented" om={{ scale: false }} aria-label={voice + ' level'} />
           </div>
         {/each}
@@ -180,16 +191,11 @@
       </div>
     </Panel>
 
-    <Panel style="grid-area:transport" title="TRANSPORT">
-      <div class="sig"><Label text="SIG" tone="blue" om={{ rule: true }} /></div>
+    <Panel style="grid-area:transport" title="XPORT">
       <Transport label="Pattern transport" {playback} position={position} duration={duration} oncommand={command}
         om={{ status: true, clock: true, progress: true }} />
       <Scrubber label="Pattern position" bind:value={position} duration={duration} step={stepLength} om={{ timecode: true, scale: false }} />
-    </Panel>
-
-    <Panel style="grid-area:clock" title="CLOCK">
-      <div class="sig"><Label text="SIG" tone="blue" om={{ rule: true }} /></div>
-      <div class="cx-col">
+      <div class="cx-col fill xport-steps">
         <Stepper label="BPM" bind:value={bpm} min={60} max={200} defaultValue={124} om={{ label: true, delta: { baseline: 124 } }} />
         <Stepper label="SWING" bind:value={swing} min={0} max={60} step={4} defaultValue={12} om={{ label: true }} />
         <Stepper label="OCT" bind:value={octave} min={-2} max={2} defaultValue={0} om={{ label: true }} />
@@ -197,26 +203,13 @@
     </Panel>
 
     <Panel style="grid-area:mode" title="MODE">
-      <div class="sig"><Label text="SIG" tone="blue" om={{ rule: true }} /></div>
       <div class="cx-col">
         <Switch label="SYNC" bind:checked={sync} om={{ label: true, state: true }} />
         <Switch label="BYPASS" bind:checked={bypass} om={{ label: true, state: true }} />
         <Switch label="ARP" bind:checked={arp} om={{ label: true, state: true }} />
         <Switch label="REC" bind:checked={rec} om={{ label: true, state: true }} />
       </div>
-    </Panel>
-
-    <Panel style="grid-area:pads" title="PADS">
-      <div class="sig"><Label text="SIG" tone="blue" om={{ rule: true }} /></div>
-      <div class="cx-pads five">
-        {#each voices as voice, v (voice)}
-          <TriggerPad action={voice} onhit={() => hit(v)} om={{ binding: { input: 'key', keys: [keys[v].key], face: keys[v].face } }} />
-        {/each}
-      </div>
-    </Panel>
-
-    <Panel style="grid-area:patch" title="PATCH">
-      <div class="patch">
+      <div class="grow patch">
         <Chip label="OSC" value={'SAW' + (octave >= 0 ? '+' : '') + octave} treatment="inverse" />
         <Chip label="VCF" value={bypass ? 'BYP' : 'LP24'} treatment={bypass ? 'plain' : 'accent'} />
         <Chip label="LFO" value={String(lfo)} />
@@ -229,14 +222,24 @@
 </section>
 
 <style>
-  .fill { width: 100%; }
   @media (min-width: 1200px) {
     .deck {
-      grid-template-columns: minmax(0, 1.15fr) 214px 300px 156px;
-      grid-template-areas: "steps lanes voice scope" "mixer clock transport mode" "pads patch patch mode";
+      width: 100%;
+      grid-template-columns: minmax(280px, max-content) minmax(0, 1fr) minmax(220px, 240px) 148px;
+      grid-template-rows: minmax(220px, auto) minmax(320px, auto);
+      grid-template-areas:
+        "steps lanes voice scope"
+        "pads mixer transport mode";
     }
   }
-  .cells { --cell: 26px; --voice: 44px; position: relative; display: grid; gap: 1px; width: 100%; }
+  .mix-row {
+    flex-wrap: nowrap !important; gap: 2px; width: 100%; height: 100%; min-height: 280px;
+    justify-content: space-between; align-items: stretch;
+  }
+  .cells {
+    --cell: 28px; --voice: 36px; position: relative; display: grid; gap: 2px; width: 100%;
+    align-content: space-evenly; height: 100%; min-height: 180px;
+  }
   .cell-row { display: flex; align-items: center; height: calc(var(--cell) - 1px); }
   .voice { width: var(--voice); flex: none; color: var(--tt-muted); }
   .cell {
@@ -252,21 +255,24 @@
   .lamp { width: var(--cell); flex: none; display: grid; place-content: center; }
   .track { position: absolute; inset: 0 0 0 var(--voice); overflow: hidden; pointer-events: none; }
   .head { --tt-playhead-height: calc(5 * var(--cell) + 14px); --tt-playhead-now-left: 28px; position: absolute; top: 0; }
-  .encoders { max-width: 100%; }
-  .channel { gap: 1px; }
-  .stack { display: grid; }
+  .encoders { max-width: 100%; flex-wrap: wrap; justify-content: space-between; }
+  .wave { min-height: 64px; }
+  .orbit { min-height: 148px; place-items: center; }
+  .channel { gap: 1px; height: 100%; align-items: stretch; }
+  .stack { display: grid; width: 100%; height: 100%; place-items: center; }
   .stack > :global(*) { grid-area: 1 / 1; }
-  .depth { width: 128px; height: 128px; background: repeating-linear-gradient(90deg, var(--tt-line) 0 1px, transparent 1px 16px); opacity: .35; }
+  .depth {
+    width: 128px; height: 128px;
+    background: repeating-linear-gradient(90deg, var(--tt-line) 0 1px, transparent 1px 16px); opacity: .35;
+  }
+  .xport-steps { margin-top: 4px; }
   .patch {
-    display: grid; grid-template-columns: repeat(3, minmax(144px, 1fr)); gap: 4px 8px; width: 100%;
+    display: grid; grid-template-columns: 1fr; gap: 2px; width: 100%; margin-top: 4px;
+    align-content: start;
   }
   .patch :global([data-totem="Chip"]) { width: 100%; }
-  .patch :global(.chip) { min-width: 144px; width: 100%; gap: 12px; }
+  .patch :global(.chip) { min-width: 0; width: 100%; gap: 10px; }
   @media (max-width: 599px) {
-    .cells { --cell: 15px; --voice: 44px; }
-    .patch { grid-template-columns: repeat(2, minmax(144px, 1fr)); }
-  }
-  @media (min-width: 1200px) {
-    .deck { grid-template-columns: minmax(0, 1.2fr) 248px 320px 168px; }
+    .cells { --cell: 15px; --voice: 36px; }
   }
 </style>
