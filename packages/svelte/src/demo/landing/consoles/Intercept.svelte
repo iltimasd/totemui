@@ -192,7 +192,7 @@
 
   <div class="deck">
     <Panel style="grid-area:spectrum" title="SPECTRUM">
-      <div class="grow bars"><Sparkline samples={spectrum} min={0} max={100} plot="bars" om={false} /></div>
+      <div class="bars"><Sparkline samples={spectrum} min={0} max={100} plot="bars" om={false} /></div>
       <RangeSelector label="PASSBAND" max={bins} minSpan={1} bind:value={passband}
         om={{ endpoints: true, span: true, distribution: { samples: spectrum, min: 0, max: 100, plot: 'filled', om: false } }} />
       <div class="cx-row">
@@ -204,7 +204,7 @@
           </button>
         {/each}
       </div>
-      <div class="grow history"><Sparkline samples={history} min={0} max={100} plot="stepped" om={{ latest: true, extrema: true }} /></div>
+      <Sparkline samples={history} min={0} max={100} plot="stepped" om={{ latest: true, extrema: true }} />
       <Meter value={rssi} fill="segmented" om={{ peak: Math.max(...history), threshold: squelch, scale: false }} aria-label="RSSI meter" />
       <div class="cx-row">
         <Delta baseline={baseline} current={rssi} om={{ current: true }} />
@@ -215,8 +215,8 @@
     </Panel>
 
     <Panel style="grid-area:scope" title="BEARING">
-      <div class="cx-row cx-top bearing">
-        <div class="grow scope"><Scope {blips} sweep="scanning" angle={(t * 72) % 360} om={{ tags: true, rangeGrid: true }} /></div>
+      <div class="cx-row cx-top">
+        <div class="scope"><Scope {blips} sweep="scanning" angle={(t * 72) % 360} om={{ tags: true, rangeGrid: true }} /></div>
         <div class="cx-col tags">
           <DataTag title="RSSI" value={rssi} state={open ? 'selected' : 'idle'} />
           <DataTag title="SNR" value={snr + ' DB'} />
@@ -229,7 +229,7 @@
     </Panel>
 
     <Panel style="grid-area:frontend" title="RF CHAIN">
-      <div class="cx-row cx-top chain fill-meters">
+      <div class="cx-row cx-top chain">
         <div class="cx-strip"><Fader label="GAIN" orientation="vertical" bind:value={gain} om={{ label: true, value: true }} /></div>
         <div class="cx-strip"><Fader label="SQL" orientation="vertical" bind:value={squelch} om={{ label: true, value: true, peak: rssi }} /></div>
         <div class="cx-strip"><Fader label="IF" orientation="vertical" bind:value={intermediate} om={{ label: true, value: true }} /></div>
@@ -239,18 +239,16 @@
     </Panel>
 
     <Panel style="grid-area:tuning" title="TUNE">
-      <div class="cx-row cx-top tune-enc">
+      <div class="cx-row cx-top">
         <Encoder label="COARSE" bind:value={coarse} disabled={lock} om={{ label: true, value: { format: () => tuned.toFixed(2) } }} />
         <Encoder label="FINE" bind:value={fine} disabled={lock} om={{ label: true, value: true, delta: { baseline: 50 } }} />
       </div>
-      <div class="grow">
-        <Selector label="MODE" options={modes} columns={5} bind:value={mode} />
-      </div>
+      <Selector label="MODE" options={modes} columns={5} bind:value={mode} />
       <Chip label="TGT" value={target?.mode ?? '--'} treatment={target && target.mode === mode ? 'inverse' : 'plain'} />
     </Panel>
 
     <Panel style="grid-area:switches" title="PATH">
-      <div class="cx-col fill">
+      <div class="cx-col">
         <Switch label="AGC" bind:checked={agc} om={{ label: true, state: true }} />
         <Switch label="NOTCH" bind:checked={notch} om={{ label: true, state: true }} />
         <Switch label="SQL" bind:checked={gate} om={{ label: true, state: true }} />
@@ -285,27 +283,21 @@
           om={{ mode: lock ? 'LOCKED' : 'TUNE', target: 'RX 01' }} />
         <Label text={reply} tone={reply.startsWith('ERR') ? 'red' : 'green'} />
       </div>
-      <div class="grow cmd-wave">
-        <Sparkline samples={spectrum.slice(passband[0], passband[1] + 1)} min={0} max={100} plot="filled" om={false} />
-      </div>
+      <Sparkline samples={spectrum.slice(passband[0], passband[1] + 1)} min={0} max={100} plot="filled" om={false} />
     </Panel>
   </div>
 </section>
 
 <style>
-  .bars { zoom: 2.4; min-height: 56px; }
-  .history { min-height: 36px; }
-  .scope { zoom: 1.25; min-width: 148px; min-height: 148px; place-items: stretch; }
-  .bearing { height: 100%; }
-  .tags { width: max-content; align-content: space-between; height: 100%; }
-  .chain { gap: 6px; height: 100%; min-height: 220px; }
-  .tune-enc { justify-content: space-around; }
-  .cmd-wave { min-height: 48px; }
+  .bars { zoom: 2.2; }
+  .scope { zoom: 1.1; }
+  .tags { width: max-content; }
+  .chain { gap: 8px; }
   @media (max-width: 479px) { .bars { zoom: 1.2; } .scope { zoom: 1; } }
   @media (min-width: 1200px) {
     .deck {
-      grid-template-columns: minmax(0, 1.2fr) minmax(200px, max-content) minmax(200px, 220px) max-content 148px;
-      grid-template-rows: minmax(280px, auto) minmax(160px, auto);
+      grid-template-columns: minmax(0, 1.15fr) max-content 220px max-content 148px;
+      grid-template-rows: auto auto;
       grid-template-areas:
         "spectrum scope tuning frontend switches"
         "log pads command command command";

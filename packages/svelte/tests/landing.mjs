@@ -186,6 +186,22 @@ async function checkConsoles(page) {
   assert.equal(await sequencer.getByRole('group', { name: 'Pattern transport' }).getAttribute('data-playback'), 'paused')
   await sequencer.getByRole('button', { name: 'Forward' }).click()
   assert.match(await sequencer.locator('[data-totem=Header]').textContent(), /STEP 05/)
+
+  const spills = await page.evaluate(() => {
+    const bad = []
+    for (const c of document.querySelectorAll('.console')) {
+      const cr = c.getBoundingClientRect()
+      for (const el of c.querySelectorAll('[data-totem]')) {
+        const r = el.getBoundingClientRect()
+        if (r.width < 2 || r.height < 2) continue
+        if (r.bottom > cr.bottom + 2 || r.top < cr.top - 2 || r.right > cr.right + 2 || r.left < cr.left - 2) {
+          bad.push(`${c.id} ${el.getAttribute('data-totem')} ${(el.textContent || '').trim().slice(0, 24)}`)
+        }
+      }
+    }
+    return bad
+  })
+  assert.deepEqual(spills, [], 'console children must stay inside their console')
 }
 
 async function checkConsoleLabels(page) {
