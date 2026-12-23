@@ -91,6 +91,7 @@
       <a href="#component/btn" class={{ current: route.view === 'catalog' }}>CATALOG</a>
       <a href="#recipes" data-catalog-recipes class={{ current: route.view === 'recipes' }}>RECIPES</a>
       <a href="#parallax" class={{ current: route.view === 'parallax' }}>PARALLAX</a>
+      <a href="https://www.figma.com/design/tuosG9NRmJjFBGFJ4oTAMQ" rel="noopener">FIGMA</a>
       <a href="https://github.com/iltimasd/totemui" rel="noopener">GITHUB</a>
     </div>
     {#if route.view === 'catalog'}

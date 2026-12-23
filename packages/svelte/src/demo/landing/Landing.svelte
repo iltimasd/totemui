@@ -130,7 +130,13 @@
       <Marker shape="cross" tone="blue"/><Marker shape="rise" tone="green"/>
       <Marker shape="diamond" tone="red"/><Marker shape="outline" tone="pink"/>
     </div>
-    <nav class="line"><a href="#catalog">CATALOG</a><a href="#recipes">RECIPES</a><a href="#parallax">PARALLAX</a><a href="https://github.com/iltimasd/totemui" rel="noopener">GITHUB</a></nav>
+    <nav class="line">
+      <a href="#catalog">CATALOG</a>
+      <a href="#recipes">RECIPES</a>
+      <a href="#parallax">PARALLAX</a>
+      <a href="https://www.figma.com/design/tuosG9NRmJjFBGFJ4oTAMQ" rel="noopener">FIGMA</a>
+      <a href="https://github.com/iltimasd/totemui" rel="noopener">GITHUB</a>
+    </nav>
     <div class="line settings">
       <Selector label="Demo magnification" options={scales} bind:value={scale}/>
       <Controls palette="" motion={clock.fps+' FPS'} variants="" layout="inline">

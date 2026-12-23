@@ -2,7 +2,7 @@
 
 TOTEMui is a UI instrumentation component library inspired by air traffic control displays, oscilloscopes and the faders and meters on a mixing console. It is designed for input from a MIDI controller and the DualSense, and every component is Optionally Maximal (OM): the UI decides how much detail each piece of information shows.
 
-**Demo and catalog:** [totem.iltim.as](https://totem.iltim.as)
+[Demo and catalog](https://totem.iltim.as) · [Figma component library](https://www.figma.com/design/tuosG9NRmJjFBGFJ4oTAMQ)
 
 | Package | Description |
 |---|---|
