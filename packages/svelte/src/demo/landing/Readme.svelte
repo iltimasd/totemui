@@ -1,17 +1,25 @@
 <script lang="ts">
+  import projectReadme from '../../../../../README.md?raw'
   import source from '../../../README.md?raw'
   import {
     Binding, Counter, Delta, Encoder, Fader, FrequencyTag, Label, Layer, Live, Marker,
     Meter, OptionRow, ParallaxContext, Scale, Scope, Sparkline, StateLamp, Stepper, Switch,
     TriggerPad, Value, type Face
   } from '@totemui/svelte'
-  import { SharedCatalog } from '../shared.svelte.js'
+  import { projectLinks, SharedCatalog } from '../shared.svelte.js'
   import { clock, createSweep } from '../motion.svelte.js'
   import { targets } from '../instrument/data.js'
   import Tracking from '../instrument/Tracking.svelte'
   import Direction from '../instrument/Direction.svelte'
   import SpiralPad from './SpiralPad.svelte'
   import Code from './Code.svelte'
+
+  // Add ports to the Community table in the repository README.
+  const community = projectReadme.split(/^## Community$/m)[1]?.split(/^## /m)[0] ?? ''
+  const ports = Array.from(
+    community.matchAll(/\[`([^`]+)`\]\((https:\/\/[^)]+)\)\s*\|\s*([^|\n]+?)\s*\|/g),
+    ([, repo, href, target]) => ({ repo, href, target })
+  )
 
   const shared = new SharedCatalog()
   const sweep = createSweep(() => true)
@@ -221,8 +229,21 @@
       {/if}
     {/each}
   {/each}
-  <a class="catalog" href="#catalog">OPEN CATALOG <Marker shape="chevron" tone="blue"/></a>
+  <nav class="actions" aria-label="TOTEMui resources">
+    <a class="catalog" href="#catalog">EXPLORE CATALOG <Marker shape="chevron" tone="blue"/></a>
+    <a href={projectLinks.github} style:--accent="var(--tt-green)">GITHUB <Marker shape="chevron" tone="green"/></a>
+    <a href={projectLinks.figma} style:--accent="var(--tt-pink)">FIGMA <Marker shape="chevron" tone="pink"/></a>
+  </nav>
 </article>
+
+<section class="community" aria-labelledby="community-title">
+  <h2 id="community-title">Community ports</h2>
+  <ul>
+    {#each ports as port (port.href)}
+      <li><a href={port.href} title={port.repo}>{port.target}</a></li>
+    {/each}
+  </ul>
+</section>
 
 <style>
   article {
@@ -231,7 +252,7 @@
     box-sizing: border-box;
     width: 100%;
     max-width: calc(68ch * var(--demo-scale));
-    margin: 4rem auto 5rem;
+    margin: 4rem auto 0;
     padding-inline: clamp(0px, calc(1.25rem - 2vw), 1rem);
     font: 1rem/1.65 var(--tt-font);
     letter-spacing: normal;
@@ -261,29 +282,65 @@
     background: var(--face);
     box-shadow: 2px 0 var(--face), -2px 0 var(--face);
   }
-  .catalog {
-    display: flex;
-    width: fit-content;
-    min-height: 44px;
+  .actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 1rem;
+    width: min(100%, 18rem);
     margin: 3.5rem auto 0;
+  }
+  .actions a {
+    --accent: var(--tt-blue);
+    display: flex;
     align-items: center;
-    gap: 14px;
+    gap: 8px;
+    min-height: 44px;
     color: var(--tt-paper);
-    font-size: 1.25rem;
+    font-size: .875rem;
     letter-spacing: 1px;
     text-decoration: none;
   }
-  .catalog::before, .catalog::after {
+  .actions a::before, .actions a::after {
     content: '';
-    width: 10px;
-    height: 26px;
-    border-block: 2px solid var(--tt-blue);
+    flex: none;
+    width: 6px;
+    height: 20px;
+    border-block: 1px solid var(--accent);
   }
-  .catalog::before { border-left: 2px solid var(--tt-blue); }
-  .catalog::after { border-right: 2px solid var(--tt-blue); }
+  .actions a::before { margin-right: auto; border-left: 1px solid var(--accent); }
+  .actions a::after { margin-left: auto; border-right: 1px solid var(--accent); }
+  .actions .catalog {
+    grid-column: 1 / -1;
+    gap: 10px;
+    font-size: clamp(1rem, 6vw, 1.25rem);
+  }
+  .actions .catalog::before, .actions .catalog::after { width: 10px; height: 26px; border-width: 2px; }
   .catalog :global([data-totem=Marker]) { zoom: 2; }
-  .catalog:hover, .catalog:focus-visible { color: var(--tt-blue); }
-  .catalog:focus-visible { outline: 1px solid; outline-offset: 4px; }
+  .actions a:hover, .actions a:focus-visible { color: var(--accent); }
+  a:focus-visible { outline: 1px solid; outline-offset: 2px; }
+  .community, .community ul {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    column-gap: 1rem;
+  }
+  .community { max-width: 44rem; margin: 1.5rem auto 3rem; }
+  .community h2 { color: var(--tt-muted); margin: 0; font: inherit; text-transform: uppercase; }
+  .community ul { list-style: none; margin: 0; padding: 0; }
+  .community a {
+    display: flex;
+    align-items: center;
+    min-height: 36px;
+    color: #b6b5bc;
+    font-size: .8125rem;
+    -webkit-font-smoothing: auto;
+    letter-spacing: normal;
+    text-decoration-color: var(--tt-line);
+    text-underline-offset: 4px;
+  }
+  .community a:hover, .community a:focus-visible { color: var(--tt-blue); text-decoration-color: currentColor; }
+  @media (pointer: coarse) { .community a { min-height: 44px; } }
   figure {
     grid-column: 1 / -1;
     box-sizing: border-box;

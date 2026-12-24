@@ -306,16 +306,23 @@ export async function checkLanding(browser, root) {
     assert.equal(await xy.locator('[data-totem=MovementTrail]').count(),0)
     await article.getByRole('button', { name:'TRAIL', exact:true }).click()
     assert.equal(await xy.locator('[data-totem=MovementTrail]').count(),1)
-    await article.getByRole('link', { name: 'OPEN CATALOG' }).click()
+    const repo = 'https://github.com/iltimasd/totemui'
+    const figma = 'https://www.figma.com/design/tuosG9NRmJjFBGFJ4oTAMQ'
+    const resources = article.getByRole('navigation', { name: 'TOTEMui resources' })
+    for (const [name, href] of [['GITHUB', repo], ['FIGMA', figma]]) {
+      for (const group of [page.locator('main > header'), resources]) {
+        const link = group.getByRole('link', { name, exact: true })
+        assert.equal(await link.getAttribute('href'), href)
+        assert.ok(await link.isVisible())
+      }
+    }
+    await resources.getByRole('link', { name: 'EXPLORE CATALOG' }).click()
     await page.waitForURL(root + '#catalog')
     await page.locator('[data-catalog-entry="btn"]').waitFor({ state: 'attached' })
     await page.goBack()
     await page.waitForURL(root)
     await fader.waitFor()
     assert.equal(await page.getByRole('link', { name: 'CATALOG', exact: true }).getAttribute('href'), '#catalog')
-    const repo = 'https://github.com/iltimasd/totemui'
-    assert.equal(await page.getByRole('link', { name: 'GITHUB', exact: true }).getAttribute('href'), repo)
-    assert.ok(await page.getByRole('link', { name: 'GITHUB', exact: true }).isVisible())
     await page.getByRole('link', { name: 'RECIPES' }).click()
     await page.locator('#instrument').waitFor()
     const catalogRepo = page.locator('main > header').getByRole('link', { name: 'GITHUB', exact: true })

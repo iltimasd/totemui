@@ -7,7 +7,7 @@
     type FaceKeysReading, type Track, type TransportCommand
   } from '@totemui/svelte'
   import { prefersReducedMotion } from 'svelte/motion'
-  import { SharedCatalog } from '../shared.svelte.js'
+  import { projectLinks, SharedCatalog } from '../shared.svelte.js'
   import { directions, targets } from '../instrument/data.js'
   import Direction from '../instrument/Direction.svelte'
   import { clock, createSweep } from '../motion.svelte.js'
@@ -134,8 +134,8 @@
       <a href="#catalog">CATALOG</a>
       <a href="#recipes">RECIPES</a>
       <a href="#parallax">PARALLAX</a>
-      <a href="https://www.figma.com/design/tuosG9NRmJjFBGFJ4oTAMQ" rel="noopener">FIGMA</a>
-      <a href="https://github.com/iltimasd/totemui" rel="noopener">GITHUB</a>
+      <a href={projectLinks.figma} rel="noopener">FIGMA</a>
+      <a href={projectLinks.github} rel="noopener">GITHUB</a>
     </nav>
     <div class="line settings">
       <Selector label="Demo magnification" options={scales} bind:value={scale}/>

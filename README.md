@@ -37,6 +37,14 @@ Then import components by name and bind them to your state.
 
 See the [package README](packages/svelte/README.md) for the ideas behind Signals, Readouts and OM, and the [catalog](https://totem.iltim.as/#catalog) for every component and variant.
 
+## Community
+
+| Unofficial port | Target |
+|---|---|
+| [`totemui-react`](https://github.com/Mario-SO/totemui-react) | React 19 |
+| [`totemui-zig`](https://github.com/Mario-SO/totemui-zig) | Zig / DVUI |
+| [`totemui-rs`](https://github.com/Mario-SO/totemui-rs) | Rust / GPUI |
+
 ## Development
 
 This is an npm workspaces monorepo. Node 20 or later is required.

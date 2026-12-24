@@ -1,6 +1,11 @@
 import type { Interval, Point, TransportReading } from '@totemui/svelte'
 import { movement } from './example.js'
 
+export const projectLinks = {
+  github: 'https://github.com/iltimasd/totemui',
+  figma: 'https://www.figma.com/design/tuosG9NRmJjFBGFJ4oTAMQ'
+} as const
+
 export const seedSamples = [38, 42, 32, 35, 48, 52, 45, 45, 60, 80, 68, 35, 18, 25, 40, 45, 35, 50, 60, 52, 65, 90, 78, 62, 65, 55, 60, 70]
 export const seedPoints: readonly Point[] = movement
 export const seedInstruction = 'Use shorter steps.'

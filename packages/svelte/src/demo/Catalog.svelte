@@ -9,7 +9,7 @@
   import ReadoutSpecimens from './ReadoutSpecimens.svelte'
   import SignalSpecimens from './SignalSpecimens.svelte'
   import { catalog, entryHref, helpers, parseCatalogHash, readouts, signals } from './registry.js'
-  import { SharedCatalog } from './shared.svelte.js'
+  import { projectLinks, SharedCatalog } from './shared.svelte.js'
 
   const shared = new SharedCatalog()
   let route = $state(parseCatalogHash(typeof location === 'undefined' ? '' : location.hash))
@@ -91,8 +91,8 @@
       <a href="#component/btn" class={{ current: route.view === 'catalog' }}>CATALOG</a>
       <a href="#recipes" data-catalog-recipes class={{ current: route.view === 'recipes' }}>RECIPES</a>
       <a href="#parallax" class={{ current: route.view === 'parallax' }}>PARALLAX</a>
-      <a href="https://www.figma.com/design/tuosG9NRmJjFBGFJ4oTAMQ" rel="noopener">FIGMA</a>
-      <a href="https://github.com/iltimasd/totemui" rel="noopener">GITHUB</a>
+      <a href={projectLinks.figma} rel="noopener">FIGMA</a>
+      <a href={projectLinks.github} rel="noopener">GITHUB</a>
     </div>
     {#if route.view === 'catalog'}
       <Button class="zoom" action={zoom + '×'} aria-label="Preview magnification" onclick={() => zoom = 3 - zoom} />
